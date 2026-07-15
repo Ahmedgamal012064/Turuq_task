@@ -92,6 +92,12 @@ php artisan test
 
 Delivery slot logic is in `delivery-slot-allocation.pseudocode`.
 
+## Challenges
+
+- **MongoDB with Laravel** — used `mongodb/laravel-mongodb` and set up indexes on startup.
+- **JWT auth** — configured `php-open-source-saver/jwt-auth` with a separate `api` guard for protected routes.
+- **Email uniqueness** — enforced via validation, service-layer checks, and a MongoDB unique index.
+
 ## Repo
 
 https://github.com/Ahmedgamal012064/Turuq_task
