@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: user-profile-api
+    runtime: php
+    buildCommand: composer install --no-dev --optimize-autoloader && php artisan config:cache
+    startCommand: php artisan serve --host=0.0.0.0 --port=$PORT
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: false
+      - key: DB_CONNECTION
+        value: mongodb
+      - key: MONGODB_DATABASE
+        value: user_profiles_db
+      - key: APP_KEY
+        generateValue: true
+      - key: JWT_SECRET
+        generateValue: true
+      - key: MONGODB_URI
+        sync: false
