@@ -32,8 +32,8 @@ class AppServiceProvider extends ServiceProvider
             Schema::connection('mongodb')->table('auth_users', function ($collection) {
                 $collection->unique('email');
             });
-        } catch (\Throwable) {
-            // Indexes will be created once MongoDB is available.
+        } catch (\Throwable $e) {
+            //
         }
     }
 }

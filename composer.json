@@ -1,9 +1,9 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/laravel",
+    "name": "turuq/user-profile-api",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
-    "keywords": ["laravel", "framework"],
+    "description": "User profile REST API",
+    "keywords": ["laravel", "mongodb", "jwt"],
     "license": "MIT",
     "require": {
         "php": "^8.2",

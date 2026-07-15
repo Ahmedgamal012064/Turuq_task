@@ -1,33 +1,4 @@
-# Delivery Slot Allocation - Detailed Pseudocode
-# ==============================================
-# Backend logic for dynamic delivery slot booking in a customer-facing app.
-# Handles shared slot resources, prevents overbooking, and suggests alternatives.
-
-# --- Data Structures ---
-
-# DeliverySlot record:
-#   slotId: unique identifier
-#   date: delivery date (YYYY-MM-DD)
-#   startTime: slot start (e.g., "09:00")
-#   endTime: slot end (e.g., "11:00")
-#   maxCapacity: maximum orders allowed in this slot
-#   bookedCount: current number of confirmed bookings
-#   status: "available" | "full" | "disabled"
-
-# BookingRequest:
-#   orderId: unique order identifier
-#   customerId: customer placing the order
-#   preferredSlotId: slot the customer selected (optional)
-#   preferredDate: date customer wants delivery (optional)
-
-# BookingResponse:
-#   success: boolean
-#   message: human-readable feedback
-#   assignedSlot: slot details if booking succeeded
-#   alternatives: list of alternative slots if preferred is unavailable
-
-
-# --- FUNCTION: Get Available Slots for Display ---
+# Delivery Slot Allocation
 
 function getAvailableSlots(date, locationId):
     if date is empty:
@@ -54,10 +25,7 @@ function getAvailableSlots(date, locationId):
     return result
 
 
-# --- FUNCTION: Book a Delivery Slot (Core Logic) ---
-
 function bookDeliverySlot(bookingRequest):
-    # Step 1: Validate input
     if bookingRequest.orderId is empty:
         return error("Order ID is required")
     if bookingRequest.customerId is empty:
@@ -65,20 +33,14 @@ function bookDeliverySlot(bookingRequest):
     if bookingRequest.preferredSlotId is empty:
         return error("A delivery slot must be selected")
 
-    # Step 2: Check for duplicate booking on same order
     existingBooking = database.findBookingByOrderId(bookingRequest.orderId)
     if existingBooking exists:
         return error("This order already has a delivery slot assigned")
 
-    # Step 3: Begin database transaction (slots are a shared resource)
     transaction = database.beginTransaction()
 
     try:
-        # Step 4: Lock the preferred slot row to prevent race conditions
-        slot = database.lockSlotForUpdate(
-            bookingRequest.preferredSlotId,
-            transaction
-        )
+        slot = database.lockSlotForUpdate(bookingRequest.preferredSlotId, transaction)
 
         if slot is null:
             transaction.rollback()
@@ -88,16 +50,9 @@ function bookDeliverySlot(bookingRequest):
             transaction.rollback()
             return error("This delivery slot is no longer available")
 
-        # Step 5: Check capacity (prevent overbooking)
         if slot.bookedCount >= slot.maxCapacity:
             transaction.rollback()
-
-            # Step 6: Suggest alternative slots
-            alternatives = findAlternativeSlots(
-                slot.date,
-                slot.locationId,
-                slot.startTime
-            )
+            alternatives = findAlternativeSlots(slot.date, slot.locationId, slot.startTime)
 
             return {
                 success: false,
@@ -106,7 +61,6 @@ function bookDeliverySlot(bookingRequest):
                 alternatives: alternatives
             }
 
-        # Step 7: Reserve the slot (atomic increment)
         slot.bookedCount = slot.bookedCount + 1
 
         if slot.bookedCount >= slot.maxCapacity:
@@ -114,7 +68,6 @@ function bookDeliverySlot(bookingRequest):
 
         database.updateSlot(slot, transaction)
 
-        # Step 8: Create booking record
         booking = {
             bookingId: generateUniqueId(),
             orderId: bookingRequest.orderId,
@@ -124,8 +77,6 @@ function bookDeliverySlot(bookingRequest):
             createdAt: currentTimestamp()
         }
         database.insertBooking(booking, transaction)
-
-        # Step 9: Commit transaction
         transaction.commit()
 
         return {
@@ -142,14 +93,10 @@ function bookDeliverySlot(bookingRequest):
 
     catch error:
         transaction.rollback()
-        logError(error)
-        return error("Booking failed due to a server error. Please try again.")
+        return error("Booking failed. Please try again.")
 
-
-# --- FUNCTION: Find Alternative Slots ---
 
 function findAlternativeSlots(date, locationId, preferredStartTime):
-    # Search for slots on the same date with available capacity
     availableSlots = database.query(
         "SELECT * FROM delivery_slots
          WHERE date = date
@@ -169,7 +116,6 @@ function findAlternativeSlots(date, locationId, preferredStartTime):
             remainingCapacity: slot.maxCapacity - slot.bookedCount
         })
 
-    # If no slots on same date, search next 3 days
     if alternatives is empty:
         for dayOffset in [1, 2, 3]:
             nextDate = date + dayOffset days
@@ -196,8 +142,6 @@ function findAlternativeSlots(date, locationId, preferredStartTime):
     return alternatives
 
 
-# --- FUNCTION: Cancel a Booking (Release Capacity) ---
-
 function cancelBooking(orderId):
     if orderId is empty:
         return error("Order ID is required")
@@ -220,34 +164,8 @@ function cancelBooking(orderId):
         database.deleteBooking(booking.bookingId, transaction)
         transaction.commit()
 
-        return {
-            success: true,
-            message: "Booking cancelled and slot capacity released"
-        }
+        return { success: true, message: "Booking cancelled" }
 
     catch error:
         transaction.rollback()
         return error("Cancellation failed. Please try again.")
-
-
-# --- Example Usage Flow ---
-
-# 1. Customer opens app and views slots:
-slots = getAvailableSlots("2026-07-20", "warehouse-01")
-# App renders clickable slots where isClickable = true
-
-# 2. Customer selects a slot and submits:
-request = {
-    orderId: "ORD-12345",
-    customerId: "CUST-789",
-    preferredSlotId: "SLOT-2026-07-20-09"
-}
-response = bookDeliverySlot(request)
-
-# 3. App shows feedback:
-if response.success:
-    print("Booked!", response.assignedSlot)
-else:
-    print(response.message)
-    for alt in response.alternatives:
-        print("Alternative:", alt)

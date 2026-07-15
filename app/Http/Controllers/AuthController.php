@@ -2,56 +2,63 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\DuplicateEmailException;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\RegisterRequest;
-use App\Models\User;
+use App\Services\AuthService;
 use Illuminate\Http\JsonResponse;
 use OpenApi\Attributes as OA;
 
 class AuthController extends Controller
 {
+    public function __construct(
+        private readonly AuthService $authService,
+    ) {}
+
     #[OA\Post(
         path: '/auth/register',
-        summary: 'Register a new user and receive a JWT token',
+        summary: 'Register',
         tags: ['Authentication'],
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(
                 required: ['email', 'password'],
                 properties: [
-                    new OA\Property(property: 'email', type: 'string', format: 'email', example: 'admin@example.com'),
+                    new OA\Property(property: 'email', type: 'string', format: 'email', example: 'user@mail.com'),
                     new OA\Property(property: 'password', type: 'string', example: 'password123'),
                 ]
             )
         ),
         responses: [
             new OA\Response(response: 201, description: 'Registration successful'),
+            new OA\Response(response: 409, description: 'Email already registered'),
             new OA\Response(response: 422, description: 'Validation error'),
         ]
     )]
     public function register(RegisterRequest $request): JsonResponse
     {
-        $user = User::create($request->validated());
+        try {
+            $result = $this->authService->register($request->validated());
 
-        $token = auth('api')->login($user);
-
-        return response()->json([
-            'success' => true,
-            'message' => 'User registered successfully',
-            'token' => $token,
-        ], 201);
+            return response()->json($result, 201);
+        } catch (DuplicateEmailException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 409);
+        }
     }
 
     #[OA\Post(
         path: '/auth/login',
-        summary: 'Login and receive a JWT token',
+        summary: 'Login',
         tags: ['Authentication'],
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(
                 required: ['email', 'password'],
                 properties: [
-                    new OA\Property(property: 'email', type: 'string', format: 'email', example: 'admin@example.com'),
+                    new OA\Property(property: 'email', type: 'string', format: 'email', example: 'user@mail.com'),
                     new OA\Property(property: 'password', type: 'string', example: 'password123'),
                 ]
             )
@@ -63,17 +70,11 @@ class AuthController extends Controller
     )]
     public function login(LoginRequest $request): JsonResponse
     {
-        if (! $token = auth('api')->attempt($request->validated())) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Invalid email or password',
-            ], 401);
-        }
+        $result = $this->authService->login($request->validated());
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Login successful',
-            'token' => $token,
-        ]);
+        return response()->json(
+            $result,
+            $result['success'] ? 200 : 401
+        );
     }
 }
