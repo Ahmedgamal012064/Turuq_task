@@ -15,7 +15,7 @@ class StoreUserProfileRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:100'],
-            'email' => ['required', 'email', 'max:255'],
+            'email' => ['required', 'email', 'max:255', 'lowercase'],
             'age' => ['nullable', 'integer', 'min:0', 'max:150'],
         ];
     }

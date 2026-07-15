@@ -50,6 +50,10 @@ class UserProfileService
             $this->ensureUniqueEmail($data['email'], $id);
         }
 
+        if (empty($data)) {
+            throw new \InvalidArgumentException('No valid fields provided for update');
+        }
+
         return $this->userProfileRepository->update($profile, $data);
     }
 

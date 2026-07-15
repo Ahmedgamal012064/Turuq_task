@@ -15,7 +15,7 @@ class UpdateUserProfileRequest extends FormRequest
     {
         return [
             'name' => ['sometimes', 'string', 'max:100'],
-            'email' => ['sometimes', 'email', 'max:255'],
+            'email' => ['sometimes', 'email', 'max:255', 'lowercase'],
             'age' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:150'],
         ];
     }

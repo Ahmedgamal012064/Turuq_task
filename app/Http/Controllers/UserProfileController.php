@@ -10,6 +10,7 @@ use App\Http\Requests\UserProfile\UpdateUserProfileRequest;
 use App\Services\UserProfileService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use InvalidArgumentException;
 use OpenApi\Attributes as OA;
 
 #[OA\Tag(name: 'Users')]
@@ -154,6 +155,8 @@ class UserProfileController extends Controller
                 'data' => $profile,
             ]);
         } catch (InvalidIdException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 400);
+        } catch (InvalidArgumentException $e) {
             return response()->json(['success' => false, 'message' => $e->getMessage()], 400);
         } catch (ResourceNotFoundException $e) {
             return response()->json(['success' => false, 'message' => $e->getMessage()], 404);
