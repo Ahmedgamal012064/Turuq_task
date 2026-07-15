@@ -240,5 +240,5 @@ APP_KEY, JWT_SECRET, MONGODB_URI, MONGODB_DATABASE, APP_ENV=production, APP_DEBU
 - [x] README with local setup instructions
 - [x] Swagger API documentation
 - [x] PHPUnit integration tests
-- [ ] GitHub repository link
+- [x] GitHub repository — https://github.com/Ahmedgamal012064/Turuq_task
 - [ ] Live deployment URL
